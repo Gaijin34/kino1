@@ -1,0 +1,75 @@
+CREATE DATABASE IF NOT EXISTS cinema CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE cinema;
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    salt VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(32) NOT NULL,
+    is_banned TINYINT(1) NOT NULL DEFAULT 0,
+    display_name VARCHAR(255) NOT NULL DEFAULT '',
+    avatar_base64 LONGTEXT NOT NULL,
+    contact VARCHAR(255) NOT NULL DEFAULT '',
+    last_name VARCHAR(255) NOT NULL DEFAULT '',
+    first_name VARCHAR(255) NOT NULL DEFAULT '',
+    city VARCHAR(255) NOT NULL DEFAULT '',
+    is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS movies (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(255) NOT NULL,
+    duration_min INT NOT NULL,
+    rating VARCHAR(32) NOT NULL,
+    description TEXT NOT NULL,
+    poster_path VARCHAR(512) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS halls (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    `rows` INT NOT NULL,
+    `cols` INT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    movie_id BIGINT NOT NULL,
+    hall_id BIGINT NOT NULL,
+    start_time VARCHAR(32) NOT NULL,
+    base_price_cents INT NOT NULL,
+    FOREIGN KEY(movie_id) REFERENCES movies(id) ON DELETE RESTRICT,
+    FOREIGN KEY(hall_id) REFERENCES halls(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reservations (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    session_id BIGINT NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    total_price_cents INT NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reserved_seats (
+    reservation_id BIGINT NOT NULL,
+    seat_row INT NOT NULL,
+    seat_col INT NOT NULL,
+    PRIMARY KEY(reservation_id, seat_row, seat_col),
+    FOREIGN KEY(reservation_id) REFERENCES reservations(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    reservation_id BIGINT NOT NULL UNIQUE,
+    amount_cents INT NOT NULL,
+    paid_at VARCHAR(32) NOT NULL,
+    method VARCHAR(64) NOT NULL,
+    FOREIGN KEY(reservation_id) REFERENCES reservations(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO halls(name, `rows`, `cols`) VALUES ('Hall A', 9, 16);
+INSERT IGNORE INTO halls(name, `rows`, `cols`) VALUES ('Hall B', 8, 14);
